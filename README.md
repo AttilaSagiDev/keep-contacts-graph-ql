@@ -39,6 +39,10 @@ Support:
 
 ## Change Log ##
 
+Version 1.0.1 - April 18, 2026
+- Add unit tests
+- PHP 8.4 upgrades
+
 Version 1.0.0 - May 2, 2024
 - Compatibility with Magento Community Edition  2.4.x
 
