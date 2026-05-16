@@ -1,5 +1,7 @@
 # **Magento 2 Keep Contacts GraphQL Extension** #
 
+[![M2 Coding Standard](https://github.com/AttilaSagiDev/keep-contacts-graph-ql/actions/workflows/codesniffer-actions.yml/badge.svg?branch=develop)](https://github.com/AttilaSagiDev/keep-contacts-graph-ql/actions/workflows/codesniffer-actions.yml)
+
 ## Description ##
 
 This extension will add GraphQL support to the Keep Contacts Magento 2 module. Adding support to save contacts when the Contact Us form is called via the contactUs mutation with GraphQL.
