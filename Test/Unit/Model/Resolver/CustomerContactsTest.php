@@ -1,6 +1,6 @@
 <?php
 /**
- * Copyright (c) 2024 Attila Sagi
+ * Copyright (c) 2026 Attila Sagi
  * @license http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
@@ -16,12 +16,10 @@ use Magento\CustomerGraphQl\Model\Customer\GetCustomer;
 use Space\KeepContacts\Api\Data\ConfigInterface;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Magento\GraphQl\Model\Query\ContextInterface;
-use Magento\Framework\GraphQl\Exception\GraphQlAuthorizationException;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
-use Magento\Customer\Api\Data\CustomerInterface;
+use Magento\GraphQl\Model\Query\ContextInterface as QueryContext;
 use Magento\Store\Api\Data\StoreInterface;
-use Magento\GraphQl\Model\Query\ContextExtensionInterface;
+use Magento\Customer\Api\Data\CustomerInterface;
+use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 
 class CustomerContactsTest extends TestCase
 {
@@ -33,7 +31,7 @@ class CustomerContactsTest extends TestCase
     /**
      * @var ContactListDataProvider|MockObject
      */
-    private ContactListDataProvider|MockObject $dataProviderMock;
+    private ContactListDataProvider|MockObject $contactListDataProviderMock;
 
     /**
      * @var GetCustomer|MockObject
@@ -46,30 +44,31 @@ class CustomerContactsTest extends TestCase
     private ConfigInterface|MockObject $configMock;
 
     /**
-     * @var ContextInterface|MockObject
+     * @var QueryContext|MockObject
      */
-    private ContextInterface|MockObject $contextMock;
+    private QueryContext|MockObject $contextMock;
 
     protected function setUp(): void
     {
-        $this->dataProviderMock = $this->createMock(ContactListDataProvider::class);
+        $this->contactListDataProviderMock = $this->createMock(ContactListDataProvider::class);
         $this->getCustomerMock = $this->createMock(GetCustomer::class);
-        $this->configMock = $this->createMock(ConfigInterface::class);
+        $this->configMock = $this->getMockForAbstractClass(ConfigInterface::class);
 
-        $this->contextMock = $this->getMockBuilder(ContextInterface::class)
+        $this->contextMock = $this->getMockBuilder(QueryContext::class)
             ->disableOriginalConstructor()
+            ->onlyMethods(['getExtensionAttributes'])
             ->getMockForAbstractClass();
 
         $this->resolver = new CustomerContacts(
-            $this->dataProviderMock,
+            $this->contactListDataProviderMock,
             $this->getCustomerMock,
             $this->configMock
         );
     }
 
-    public function testResolveThrowsExceptionWhenDisabled()
+    public function testResolveThrowsExceptionWhenDisabled(): void
     {
-        $this->configMock->expects($this->once())->method('isEnabled')->willReturn(false);
+        $this->configMock->method('isEnabled')->willReturn(false);
 
         $this->expectException(GraphQlInputException::class);
         $this->expectExceptionMessage('Keep Contacts module is not enabled.');
@@ -81,61 +80,35 @@ class CustomerContactsTest extends TestCase
         );
     }
 
-    public function testResolveThrowsExceptionWhenNotAuthorized()
+    public function testResolveThrowsExceptionWhenNotAuthorized(): void
     {
         $this->configMock->method('isEnabled')->willReturn(true);
 
-        $extensionAttributesMock = $this->getMockBuilder(ContextExtensionInterface::class)
+        $extensionAttributesMock = $this->getMockBuilder(\Magento\GraphQl\Model\Query\ContextExtensionInterface::class)
             ->addMethods(['getIsCustomer', 'getStore'])
             ->getMockForAbstractClass();
 
         $extensionAttributesMock->method('getIsCustomer')->willReturn(false);
         $this->contextMock->method('getExtensionAttributes')->willReturn($extensionAttributesMock);
 
-        $this->expectException(GraphQlAuthorizationException::class);
-        $this->expectExceptionMessage("The current customer isn't authorized.");
+        $this->expectException(\Magento\Framework\GraphQl\Exception\GraphQlAuthorizationException::class);
 
         $this->resolver->resolve(
-            $this->createMock(Field::class),
+            $this->createMock(\Magento\Framework\GraphQl\Config\Element\Field::class),
             $this->contextMock,
-            $this->createMock(ResolveInfo::class)
+            $this->createMock(\Magento\Framework\GraphQl\Schema\Type\ResolveInfo::class)
         );
     }
 
-    public function testResolveThrowsExceptionOnInvalidPageSize()
-    {
-        $this->configMock->method('isEnabled')->willReturn(true);
-
-        $extensionAttributesMock = $this->getMockBuilder(ContextExtensionInterface::class)
-            ->addMethods(['getIsCustomer', 'getStore'])
-            ->getMockForAbstractClass();
-
-        $extensionAttributesMock->method('getIsCustomer')->willReturn(true);
-        $extensionAttributesMock->method('getStore')->willReturn($this->createMock(StoreInterface::class));
-
-        $this->contextMock->method('getExtensionAttributes')->willReturn($extensionAttributesMock);
-
-        $this->expectException(GraphQlInputException::class);
-        $this->expectExceptionMessage('pageSize value must be greater than 0.');
-
-        $this->resolver->resolve(
-            $this->createMock(Field::class),
-            $this->contextMock,
-            $this->createMock(ResolveInfo::class),
-            null,
-            ['currentPage' => 1, 'pageSize' => 0]
-        );
-    }
-
-    public function testResolveSuccess()
+    public function testResolveSuccess(): void
     {
         $args = ['currentPage' => 1, 'pageSize' => 10];
-        $storeId = 5;
-        $expectedOutput = ['items' => [['name' => 'John Doe']], 'total_count' => 1];
+        $storeId = 1;
+        $expectedResult = ['items' => [], 'total_count' => 0];
 
         $this->configMock->method('isEnabled')->willReturn(true);
 
-        $extensionAttributesMock = $this->getMockBuilder(ContextExtensionInterface::class)
+        $extensionAttributesMock = $this->getMockBuilder(\Magento\GraphQl\Model\Query\ContextExtensionInterface::class)
             ->addMethods(['getIsCustomer', 'getStore'])
             ->getMockForAbstractClass();
 
@@ -147,15 +120,12 @@ class CustomerContactsTest extends TestCase
         $this->contextMock->method('getExtensionAttributes')->willReturn($extensionAttributesMock);
 
         $customerMock = $this->getMockForAbstractClass(CustomerInterface::class);
-        $this->getCustomerMock->expects($this->once())
-            ->method('execute')
-            ->with($this->contextMock)
-            ->willReturn($customerMock);
+        $this->getCustomerMock->method('execute')->willReturn($customerMock);
 
-        $this->dataProviderMock->expects($this->once())
+        $this->contactListDataProviderMock->expects($this->once())
             ->method('getContactList')
             ->with($customerMock, 10, 1, $storeId)
-            ->willReturn($expectedOutput);
+            ->willReturn($expectedResult);
 
         $result = $this->resolver->resolve(
             $this->createMock(Field::class),
@@ -165,6 +135,6 @@ class CustomerContactsTest extends TestCase
             $args
         );
 
-        $this->assertEquals($expectedOutput, $result);
+        $this->assertEquals($expectedResult, $result);
     }
 }

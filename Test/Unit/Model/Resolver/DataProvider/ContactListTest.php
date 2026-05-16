@@ -94,7 +94,7 @@ class ContactListTest extends TestCase
         $contactMock->method('getEmail')->willReturn('customer@space.com');
         $contactMock->method('getTelephone')->willReturn('123456');
         $contactMock->method('getComment')->willReturn('Hello');
-        $contactMock->method('getAnswer')->willReturn(null); // Testing null handling
+        $contactMock->method('getAnswer')->willReturn(null);
         $contactMock->method('getCreationTime')->willReturn('2024-01-01');
         $contactMock->method('getUpdateTime')->willReturn('2024-01-02');
         $contactMock->method('isAnswered')->willReturn(false);
@@ -110,7 +110,7 @@ class ContactListTest extends TestCase
         $this->assertArrayHasKey('items', $result);
         $this->assertCount(1, $result['items']);
         $this->assertEquals(123, $result['items'][0][ContactInterface::CONTACT_ID]);
-        $this->assertEquals('', $result['items'][0][ContactInterface::ANSWER]); // verify null check
+        $this->assertEquals('', $result['items'][0][ContactInterface::ANSWER]);
         $this->assertEquals(1, $result['page_info']['total_pages']);
         $this->assertEquals($totalCount, $result['total_count']);
     }

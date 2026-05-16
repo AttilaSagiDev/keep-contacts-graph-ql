@@ -41,7 +41,7 @@ Support:
 
 ## Change Log ##
 
-Version 1.0.1 - April 18, 2026
+Version 1.0.1 - May 16, 2026
 - Add unit tests
 - PHP 8.4 upgrades
 
