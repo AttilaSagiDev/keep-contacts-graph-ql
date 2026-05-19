@@ -73,14 +73,14 @@ class ContactUsPlugin
      * @return array
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    public function afterResolve( //NOSONAR
-        ContactUs $subject, //NOSONAR
+    public function afterResolve(
+        ContactUs $subject,
         array $result,
-        Field $field, //NOSONAR
+        Field $field,
         ContextInterface $context,
-        ResolveInfo $resolveInfo, //NOSONAR
-        array $value = null, //NOSONAR
-        array $args = null
+        ResolveInfo $resolveInfo,
+        ?array $value = null,
+        ?array $args = null
     ): array {
         if ($this->config->isEnabled()
             && isset($result['status'])
